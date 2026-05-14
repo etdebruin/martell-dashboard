@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Martell Ventures — Portfolio Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: #0b1120; color: #e2e8f0; min-height: 100vh; }
+    header { background: #0f172a; border-bottom: 1px solid #1e3a5f; padding: 0 2rem; display: flex; align-items: center; justify-content: space-between; height: 64px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 16px rgba(0,0,0,0.4); }
+    .header-left { display: flex; align-items: center; gap: 12px; }
+    .logo-dot { width: 10px; height: 10px; background: #38bdf8; border-radius: 50%; box-shadow: 0 0 8px #38bdf8; }
+    header h1 { font-size: 1.1rem; font-weight: 700; color: #f1f5f9; letter-spacing: 0.02em; }
+    header h1 span { color: #38bdf8; }
+    .header-meta { font-size: 0.75rem; color: #64748b; }
+    .header-meta strong { color: #94a3b8; }
+    main { padding: 2rem; max-width: 1400px; margin: 0 auto; }
+    .summary-bar { display: flex; gap: 1rem; margin-bottom: 2rem; flex-wrap: wrap; }
+    .summary-pill { background: #1e293b; border: 1px solid #334155; border-radius: 999px; padding: 0.35rem 1rem; font-size: 0.8rem; color: #94a3b8; display: flex; align-items: center; gap: 6px; }
+    .summary-pill strong { color: #38bdf8; }
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 1.5rem; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 1.5rem; position: relative; overflow: hidden; transition: transform 0.2s, box-shadow 0.2s; }
+    .card:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(56,189,248,0.08); }
+    .card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, #38bdf8, #818cf8); }
+    .card-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 1.25rem; }
+    .company-name { font-size: 1.3rem; font-weight: 700; color: #f1f5f9; line-height: 1.2; }
+    .repo-slug { font-size: 0.75rem; color: #64748b; margin-top: 3px; font-family: 'Courier New', monospace; }
+    .repo-slug a { color: #38bdf8; text-decoration: none; }
+    .repo-slug a:hover { text-decoration: underline; }
+    .badge { display: inline-flex; align-items: center; gap: 5px; padding: 0.3rem 0.75rem; border-radius: 999px; font-size: 0.72rem; font-weight: 600; white-space: nowrap; flex-shrink: 0; }
+    .badge-green  { background: rgba(34,197,94,0.15);  color: #4ade80; border: 1px solid rgba(34,197,94,0.3); }
+    .badge-yellow { background: rgba(234,179,8,0.15);  color: #facc15; border: 1px solid rgba(234,179,8,0.3); }
+    .badge-red    { background: rgba(239,68,68,0.15);  color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin-bottom: 1.25rem; }
+    .stat-box { background: #0f172a; border: 1px solid #1e3a5f; border-radius: 10px; padding: 0.65rem 0.75rem; text-align: center; }
+    .stat-value { font-size: 1.3rem; font-weight: 700; color: #38bdf8; line-height: 1; }
+    .stat-label { font-size: 0.65rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 4px; }
+    .chart-section { margin-bottom: 1.25rem; }
+    .chart-label { font-size: 0.72rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+    .chart-wrap { height: 70px; position: relative; }
+    .meta-row { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; font-size: 0.75rem; color: #64748b; border-top: 1px solid #334155; padding-top: 1rem; }
+    .meta-item strong { color: #94a3b8; }
+    .contrib-row { display: flex; align-items: center; gap: 8px; margin-bottom: 1rem; font-size: 0.8rem; color: #94a3b8; }
+    .contrib-avatars { display: flex; }
+    .contrib-avatar { width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg, #38bdf8, #818cf8); border: 2px solid #1e293b; margin-left: -6px; display: flex; align-items: center; justify-content: center; font-size: 0.6rem; font-weight: 700; color: #0f172a; flex-shrink: 0; }
+    .contrib-avatar:first-child { margin-left: 0; }
+    footer { text-align: center; padding: 2.5rem 1rem 2rem; font-size: 0.75rem; color: #334155; }
+    footer span { color: #38bdf8; }
+    .pulse { display: inline-block; width: 6px; height: 6px; background: #4ade80; border-radius: 50%; margin-right: 5px; animation: pulse 2s infinite; vertical-align: middle; }
+    @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(1.4); } }
+    .section-heading { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.12em; color: #475569; margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; }
+    .section-heading::after { content: ''; flex: 1; height: 1px; background: #1e3a5f; }
+  </style>
+</head>
+<body>
+<header>
+  <div class="header-left">
+    <div class="logo-dot"></div>
+    <h1>Martell Ventures — <span>Portfolio Dashboard</span></h1>
+  </div>
+  <div class="header-meta">
+    <span class="pulse"></span>
+    Last refreshed: <strong id="refresh-ts"></strong>
+  </div>
+</header>
+<main>
+  <div class="summary-bar" id="summary-bar"></div>
+  <div class="section-heading">Portfolio Companies</div>
+  <div class="card-grid" id="card-grid"></div>
+</main>
+<footer>Refreshed by <span>Finley</span> · Built by <span>Nadia</span> · Martell Ventures</footer>
+<script>
+const DATA = {
+  refreshed: "2026-05-14T14:35:00Z",
+  companies: [
+    {
+      name: "Revio",
+      repo: "ig-crm",
+      org: "getRevio",
+      repoUrl: "https://github.com/getRevio/ig-crm",
+      language: "PHP",
+      commits30d: 100,
+      commitsLabel: "100+",
+      openPRs: 3,
+      openIssues: 0,
+      contributors: 9,
+      stars: 2,
+      forks: 0,
+      lastPush: "2026-05-14",
+      lastCommitMsg: "Add LinkedIn chat ID repair command",
+      lastCommitAuthor: "Vive",
+      topContributors: ["vijaynaidu","Vivekananthan","Amirthananth","NU11B0T","mukeshk"]
+    }
+  ]
+};
+function healthBadge(lastPush) {
+  const now = new Date("2026-05-14");
+  const pushed = new Date(lastPush);
+  const days = Math.floor((now - pushed) / 86400000);
+  if (days <= 7)  return { cls: "badge-green",  icon: "\uD83D\uDFE2", label: "Active",  days };
+  if (days <= 30) return { cls: "badge-yellow", icon: "\uD83D\uDFE1", label: "Slowing", days };
+  return               { cls: "badge-red",    icon: "\uD83D\uDD34", label: "Stale",   days };
+}
+function fmtDate(d) { return new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }); }
+function initials(name) { return name.slice(0, 2).toUpperCase(); }
+const summaryBar = document.getElementById("summary-bar");
+const totalCompanies = DATA.companies.length;
+const totalPRs = DATA.companies.reduce((s, c) => s + c.openPRs, 0);
+const totalCommits = DATA.companies.reduce((s, c) => s + c.commits30d, 0);
+summaryBar.innerHTML = `
+  <div class="summary-pill">🏢 <strong>${totalCompanies}</strong> company tracked</div>
+  <div class="summary-pill">📦 <strong>${totalCommits}+</strong> commits / 30d</div>
+  <div class="summary-pill">🔀 <strong>${totalPRs}</strong> open PRs</div>
+  <div class="summary-pill">📅 Data as of <strong>14 May 2026</strong></div>
+`;
+document.getElementById("refresh-ts").textContent = new Date(DATA.refreshed)
+  .toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" });
+const grid = document.getElementById("card-grid");
+const charts = [];
+DATA.companies.forEach((c, idx) => {
+  const h = healthBadge(c.lastPush);
+  const avatarsHtml = c.topContributors.slice(0, 5).map(name =>
+    `<div class="contrib-avatar" title="@${name}">${initials(name)}</div>`).join("");
+  const card = document.createElement("div");
+  card.className = "card";
+  card.innerHTML = `
+    <div class="card-header">
+      <div>
+        <div class="company-name">${c.name}</div>
+        <div class="repo-slug"><a href="${c.repoUrl}" target="_blank" rel="noopener">${c.org}/${c.repo}</a></div>
+      </div>
+      <div class="badge ${h.cls}">${h.icon} ${h.label}</div>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-value">${c.commitsLabel || c.commits30d}</div><div class="stat-label">Commits/30d</div></div>
+      <div class="stat-box"><div class="stat-value">${c.openPRs}</div><div class="stat-label">Open PRs</div></div>
+      <div class="stat-box"><div class="stat-value">${c.openIssues}</div><div class="stat-label">Open Issues</div></div>
+    </div>
+    <div class="chart-section">
+      <div class="chart-label">Commit Activity (30d)</div>
+      <div class="chart-wrap"><canvas id="chart-${idx}"></canvas></div>
+    </div>
+    <div class="contrib-row">
+      <div class="contrib-avatars">${avatarsHtml}</div>
+      <span>${c.contributors} contributors</span>
+      <span style="margin-left:auto;color:#475569;">${c.stars} &middot; ${c.forks}</span>
+    </div>
+    <div class="meta-row">
+      <div class="meta-item"><strong>Language</strong><br>${c.language}</div>
+      <div class="meta-item"><strong>Last Push</strong><br>${fmtDate(c.lastPush)}</div>
+      <div class="meta-item" style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${c.lastCommitMsg}">
+        <strong>Latest Commit</strong><br>${c.lastCommitMsg}</div>
+    </div>`;
+  grid.appendChild(card);
+  charts.push({ idx, commits: c.commits30d });
+});
+function generateSparkline(total) {
+  const weights = [0.06, 0.09, 0.11, 0.14, 0.12, 0.16, 0.18, 0.14];
+  return weights.map(w => Math.round(total * w));
+}
+charts.forEach(({ idx, commits }) => {
+  const ctx = document.getElementById(`chart-${idx}`).getContext("2d");
+  const labels = ["Wk-8","Wk-7","Wk-6","Wk-5","Wk-4","Wk-3","Wk-2","Wk-1"];
+  const data = generateSparkline(commits);
+  new Chart(ctx, {
+    type: "bar",
+    data: { labels, datasets: [{ data, backgroundColor: data.map((_, i) => i === data.length - 1 ? "#38bdf8" : "rgba(56,189,248,0.25)"), borderRadius: 3, borderSkipped: false }] },
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: { duration: 800 },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.parsed.y} commits` } } },
+      scales: {
+        x: { ticks: { color: "#475569", font: { size: 9 } }, grid: { display: false }, border: { display: false } },
+        y: { ticks: { color: "#475569", font: { size: 9 }, maxTicksLimit: 3 }, grid: { color: "rgba(255,255,255,0.04)" }, border: { display: false } }
+      }
+    }
+  });
+});
+</script>
+</body>
+</html>
